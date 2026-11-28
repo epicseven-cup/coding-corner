@@ -2,8 +2,11 @@ package gateway;
 
 import Router.Router;
 import utils.Config;
+import utils.RequestFrame;
 
+import java.io.IOException;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -13,9 +16,9 @@ import java.util.logging.Logger;
 
 public class Gateway {
     private static Logger logger = Logger.getLogger(Router.class.getName());
-    volatile ServerSocket serverSocket;
+    volatile static ServerSocket serverSocket;
 
-    public void main(String[] args){
+    public static void main(String[] args) {
         try {
             logger.log(Level.INFO, "Starting gateway");
             Config config = new Config();
@@ -23,8 +26,6 @@ public class Gateway {
 
             Router router = new Router();
             logger.log(Level.INFO, "Created Router");
-
-
 
             ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
             logger.log(Level.INFO, "Created Scheduled ExecutorService");
@@ -49,7 +50,7 @@ public class Gateway {
                     if (serverSocket.getLocalPort() != config.PORT) {
                         // Request here will fail, on the old socket-server
                         logger.info("ReHydrating SocketServer");
-                        logger.log(Level.INFO, "Old SocketServer is on port", serverSocket.getLocalPort() );
+                        logger.log(Level.INFO, "Old SocketServer is on port", serverSocket.getLocalPort());
                         logger.log(Level.INFO, "Expecting new SocketServer on port", config.PORT);
                         ServerSocket tempServerSocket = new ServerSocket(config.PORT);
 
@@ -73,20 +74,26 @@ public class Gateway {
             while (true) {
                 java.net.Socket socket = serverSocket.accept();
                 threadPool.execute(() -> {
-
+                    // refactor this back to handler will be nicer
+                    try(socket){
+                        while (true) {
+                            logger.log(Level.INFO, "Accepted Connection");
+                            RequestFrame.FrameData request = RequestFrame.getByte(socket, config);
+                            byte[] response = router.redirect(request.target(), request.data(), config.BACKEND_TIME_OUT);
+                            socket.getOutputStream().write(response);
+                        }
+                    } catch (Exception e) {
+                        logger.log(Level.WARNING, "Request fail to read", e);
+                    }
                 });
             }
-
-
-
-
-
-
-
-
-
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new RuntimeException(e);
         }
+    }
+
+
+    public void handleRequest(Socket socket) throws IOException {
+
     }
 }
