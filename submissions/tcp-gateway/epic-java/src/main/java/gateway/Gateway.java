@@ -8,10 +8,7 @@ import utils.RequestFrame;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -37,7 +34,7 @@ public class Gateway {
 
             // Reload system configs every 5 seconds
             // according to java logic, this needs to be it's own class. Man refactoring after another factor?
-            scheduler.schedule(() -> {
+            scheduler.scheduleAtFixedRate(() -> {
                 logger.log(Level.INFO, "ReHydrating Configs");
                 try {
                     config.reload();
@@ -66,17 +63,23 @@ public class Gateway {
                     logger.log(Level.SEVERE, "Failed to restart SocketServer on a new Port", e);
                     throw new RuntimeException(e);
                 }
-            }, 5, TimeUnit.SECONDS);
+            }, 5, 5, TimeUnit.SECONDS);
 
 
-            ExecutorService threadPool = Executors.newCachedThreadPool();
+            ExecutorService threadPool = new ThreadPoolExecutor(
+                    5,
+                    10,
+                    60L,
+                    TimeUnit.SECONDS,
+                    new ArrayBlockingQueue<>(100),
+                    new ThreadPoolExecutor.AbortPolicy());
             logger.info("Created TCP thread Pool");
 
             while (true) {
                 Socket socket = serverSocket.accept();
                 threadPool.execute(() -> {
                     // refactor this back to handler will be nicer
-                    try(socket){
+                    try (socket) {
                         while (true) {
                             logger.log(Level.INFO, "Accepted Connection");
                             RequestFrame.FrameData request = RequestFrame.getByte(socket, config);

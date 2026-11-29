@@ -31,6 +31,7 @@ public class Router {
     }
 
     private void loadRoutes() throws Exception {
+        this.table = new HashMap<>();
 
         String routerPath = System.getenv("GATEWAY_ROUTES");
         if (routerPath == null) {
@@ -75,11 +76,8 @@ public class Router {
     }
 
     public byte[] redirect(String target, byte[] request, int timeout) throws IOException {
-        Socket socket = null;
-        Route route = null;
-        try {
-            route = get(target);
-            socket = new Socket(route.host(), route.port());
+        Route route = get(target);
+        try (Socket socket = new Socket(route.host(), route.port())){;
             socket.setSoTimeout(timeout);
 
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
@@ -91,13 +89,9 @@ public class Router {
             byte[] response = new byte[size];
             in.readFully(response);
 
-            socket.close();
             return ByteBuffer.allocate(4 + response.length).putInt(response.length).put(response).array();
         } catch (Exception e) {
             logger.log(Level.WARNING, "Route " + target + " failed to redirect to " + route, e);
-            if (socket != null) {
-                socket.close();
-            }
             throw  new IOException("Route " + target + " failed to redirect to " + route, e);
         }
     }
