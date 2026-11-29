@@ -9,11 +9,9 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -23,15 +21,16 @@ public class Router {
     private volatile HashMap<String, Route> table = new HashMap<>();
     private static final Logger logger = Logger.getLogger(Router.class.getName());
 
-    public Router() {
+    public Router(int hostPort) {
+
         try {
-            loadRoutes();
+            loadRoutes(hostPort);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
-    private void loadRoutes() throws Exception {
+    private void loadRoutes(int hostPort) throws Exception {
         HashMap<String, Route> temp = new HashMap<>();
 
         String routerPath = System.getenv("GATEWAY_ROUTES");
@@ -50,8 +49,14 @@ public class Router {
                 throw new IOException("Invalid route endpoint " + endpoint);
             }
 
+
             String host = parsedEndpoint[0];
             int port = Integer.parseInt(parsedEndpoint[1]);
+
+            if (port == hostPort){
+                throw new IOException("Invalid port found");
+            }
+
             Route route = new Route(host, port);
             temp.put(key, route);
             logger.log(Level.FINEST, "Added route " + key + " to table " + this.table);
@@ -62,7 +67,6 @@ public class Router {
 
     public Route get(String route) {
         Route routeObject = this.table.get(route);
-        logger.log(Level.INFO, "Hello", this.table.keySet().toString());
         if (routeObject == null) {
             logger.log(Level.WARNING, "Route " + route + " not found");
             throw  new RuntimeException("Route " + route + " not found");
@@ -70,8 +74,8 @@ public class Router {
         return this.table.get(route);
     }
 
-    public void reload() throws Exception {
-        loadRoutes();
+    public void reload(int hostPort) throws Exception {
+        loadRoutes(hostPort);
     }
 
     public byte[] redirect(String target, byte[] request, int timeout) throws IOException {

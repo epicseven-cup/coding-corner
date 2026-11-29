@@ -22,7 +22,7 @@ public class Gateway {
             Config config = new Config();
             logger.log(Level.INFO, "Created Config");
 
-            Router router = new Router();
+            Router router = new Router(config.PORT);
             logger.log(Level.INFO, "Created Router");
 
             ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
@@ -38,7 +38,7 @@ public class Gateway {
                 logger.log(Level.INFO, "ReHydrating Configs");
                 try {
                     config.reload();
-                    router.reload();
+                    router.reload(config.PORT);
                 } catch (Exception e) {
                     logger.log(Level.SEVERE, "Failed to reload configs", e);
                 }

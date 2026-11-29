@@ -41,10 +41,11 @@ public class RequestFrame {
                         throw new RuntimeException("Value is not a string");
                     }
 
-
+                    // Can factor these into a function
                     if ((fieldName.equals("id") || fieldName.equals("target")) && value.asText().isEmpty()) {
                         throw new RuntimeException("Value is empty");
                     }
+
                 }
 
             });
@@ -58,6 +59,7 @@ public class RequestFrame {
         return expectedFields.isEmpty();
     }
 
+    // Code can be cleaner
     public static FrameData getByte(Socket connection, Config config) throws IOException {
         DataInputStream in = new DataInputStream(connection.getInputStream());
 
