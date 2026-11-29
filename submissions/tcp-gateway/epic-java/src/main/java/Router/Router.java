@@ -76,7 +76,7 @@ public class Router {
 
     public byte[] redirect(String target, byte[] request, int timeout) throws IOException {
         Route route = get(target);
-        try (Socket socket = new Socket(route.host(), route.port())){
+        try (Socket socket = new Socket()){
             socket.connect(new InetSocketAddress(route.host(), route.port()), timeout);
             socket.setSoTimeout(timeout);
 
