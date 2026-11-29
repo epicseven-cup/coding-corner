@@ -9,8 +9,7 @@
 
 
     <properties>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
         <lombok.version>1.18.48</lombok.version>
     </properties>
 
