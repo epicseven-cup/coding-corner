@@ -8,6 +8,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
@@ -31,7 +32,7 @@ public class Router {
     }
 
     private void loadRoutes() throws Exception {
-        this.table = new HashMap<>();
+        HashMap<String, Route> temp = new HashMap<>();
 
         String routerPath = System.getenv("GATEWAY_ROUTES");
         if (routerPath == null) {
@@ -41,9 +42,6 @@ public class Router {
         File routerFile = new File(routerPath);
         logger.info("Loading routes from " + routerFile.getAbsolutePath());
         HashMap<String, String> parsedTable = mapper.readValue(routerFile, new TypeReference<>() {});
-        for (Map.Entry<String, String> entry : parsedTable.entrySet()) {
-            logger.info("Route: " + entry.getKey() + " -> " + entry.getValue());
-        }
         for (String key : parsedTable.keySet()) {
             String endpoint  = parsedTable.get(key);
             String[] parsedEndpoint = endpoint.split(":");
@@ -55,10 +53,11 @@ public class Router {
             String host = parsedEndpoint[0];
             int port = Integer.parseInt(parsedEndpoint[1]);
             Route route = new Route(host, port);
-            this.table.put(key, route);
+            temp.put(key, route);
             logger.log(Level.FINEST, "Added route " + key + " to table " + this.table);
         }
 
+        this.table = temp;
     }
 
     public Route get(String route) {
@@ -77,7 +76,8 @@ public class Router {
 
     public byte[] redirect(String target, byte[] request, int timeout) throws IOException {
         Route route = get(target);
-        try (Socket socket = new Socket(route.host(), route.port())){;
+        try (Socket socket = new Socket(route.host(), route.port())){
+            socket.connect(new InetSocketAddress(route.host(), route.port()), timeout);
             socket.setSoTimeout(timeout);
 
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());

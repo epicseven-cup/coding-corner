@@ -41,7 +41,6 @@ public class Gateway {
                     router.reload();
                 } catch (Exception e) {
                     logger.log(Level.SEVERE, "Failed to reload configs", e);
-                    throw new RuntimeException(e);
                 }
 
                 try {
@@ -61,7 +60,6 @@ public class Gateway {
                     }
                 } catch (Exception e) {
                     logger.log(Level.SEVERE, "Failed to restart SocketServer on a new Port", e);
-                    throw new RuntimeException(e);
                 }
             }, 5, 5, TimeUnit.SECONDS);
 
