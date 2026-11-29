@@ -1,9 +1,7 @@
 utils/RequestFrame.class
-Main.class
 model/Route.class
 gateway/Gateway.class
 Router/Router$1.class
-model/Response.class
 utils/RequestFrame$FrameData.class
 model/Request.class
 Router/Router.class
