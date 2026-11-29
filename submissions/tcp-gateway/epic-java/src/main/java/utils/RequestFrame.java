@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeType;
+import model.Request;
 
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -18,7 +19,7 @@ import java.util.logging.Logger;
 public class RequestFrame {
     static Logger logger = Logger.getLogger(RequestFrame.class.getName());
 
-    public record FrameData(String target, byte[] data){}
+    public record FrameData(Request request, byte[] data){}
 
     private static boolean validate(JsonNode node){
         Set<String> expectedFields = new HashSet<>();
@@ -70,6 +71,7 @@ public class RequestFrame {
 
         ObjectMapper mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        mapper.configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, true);
 
         JsonNode tree = mapper.readTree(data);
         if (!validate(tree)){
@@ -77,6 +79,7 @@ public class RequestFrame {
         }
         logger.info(tree.get("target").asText());
         byte[] frame = mapper.writeValueAsBytes(tree);
-        return new FrameData(tree.get("target").asText(), ByteBuffer.allocate(4 + frame.length).putInt(frame.length).put(frame).array());
+        Request request = new Request(tree.get("id").asText(), tree.get("target").asText(), tree.get("body").asText());
+        return new FrameData(request, ByteBuffer.allocate(4 + frame.length).putInt(frame.length).put(frame).array());
     }
 }

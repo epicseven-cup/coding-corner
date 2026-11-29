@@ -8,6 +8,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -74,10 +75,11 @@ public class Router {
     }
 
     public byte[] redirect(String target, byte[] request, int timeout) throws IOException {
-        Route route = get(target);
-
-        Socket socket = new Socket(route.host(), route.port());
+        Socket socket = null;
+        Route route = null;
         try {
+            route = get(target);
+            socket = new Socket(route.host(), route.port());
             socket.setSoTimeout(timeout);
 
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
@@ -89,10 +91,13 @@ public class Router {
             byte[] response = new byte[size];
             in.readFully(response);
 
+            socket.close();
             return ByteBuffer.allocate(4 + response.length).putInt(response.length).put(response).array();
         } catch (Exception e) {
             logger.log(Level.WARNING, "Route " + target + " failed to redirect to " + route, e);
-            socket.close();
+            if (socket != null) {
+                socket.close();
+            }
             throw  new IOException("Route " + target + " failed to redirect to " + route, e);
         }
     }

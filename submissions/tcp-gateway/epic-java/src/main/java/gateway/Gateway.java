@@ -2,6 +2,7 @@ package gateway;
 
 import Router.Router;
 import utils.Config;
+import utils.ErrorFrame;
 import utils.RequestFrame;
 
 import java.io.IOException;
@@ -72,15 +73,21 @@ public class Gateway {
             logger.info("Created TCP thread Pool");
 
             while (true) {
-                java.net.Socket socket = serverSocket.accept();
+                Socket socket = serverSocket.accept();
                 threadPool.execute(() -> {
                     // refactor this back to handler will be nicer
                     try(socket){
                         while (true) {
                             logger.log(Level.INFO, "Accepted Connection");
                             RequestFrame.FrameData request = RequestFrame.getByte(socket, config);
-                            byte[] response = router.redirect(request.target(), request.data(), config.BACKEND_TIME_OUT);
-                            socket.getOutputStream().write(response);
+                            try {
+                                byte[] response = router.redirect(request.request().target(), request.data(), config.BACKEND_TIME_OUT);
+                                socket.getOutputStream().write(response);
+                            } catch (Exception e) {
+                                byte[] response = utils.ErrorFrame.errorResponseFrame(request.request().id(), "Error");
+                                logger.log(Level.SEVERE, "Failed to redirect request", e);
+                                socket.getOutputStream().write(response);
+                            }
                         }
                     } catch (Exception e) {
                         logger.log(Level.WARNING, "Request fail to read", e);

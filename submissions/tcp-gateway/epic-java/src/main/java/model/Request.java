@@ -8,16 +8,4 @@ import lombok.Data;
 
 
 
-@Data
-// JsonIgnoreProperties doesn't keep the fields, just stop the throw
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Request {
-
-    @NotBlank
-//    @Pattern(regexp = "[0-9].*")
-    private String id;
-    @NotBlank
-    private String target;
-    @NotNull
-    private String body;
-}
+public record Request(String id, String target, String body) { }
